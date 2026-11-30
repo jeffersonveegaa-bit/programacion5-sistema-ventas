@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Entidades;
 using MySql.Data.MySqlClient;
 
@@ -63,6 +64,177 @@ namespace Datos
                     Precio = lector.GetDecimal(3)
                 });
             return lista;
+        }
+
+        // <summary> Elimina una venta y devuelve al inventario el stock de cada producto vendido. Todo en una transacción </summary>
+
+        public bool EliminarVenta(int idEliminar)
+        {
+            using (MySqlConnection conn = Conexion.Obtener())
+            {
+                conn.Open();
+
+                using (MySqlTransaction transaccion = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        List<DetalleVenta> lineas = new List<DetalleVenta>();
+                        string querySelect = "SELECT producto_codigo, cantidad FROM detalle_venta WHERE venta_id = @id";
+                        using (MySqlCommand cmdSelect = new MySqlCommand(querySelect, conn, transaccion))
+                        {
+                            cmdSelect.Parameters.AddWithValue("@id", idEliminar);
+                            using (MySqlDataReader dr = cmdSelect.ExecuteReader())
+                            {
+                                while (dr.Read())
+                                {
+                                    DetalleVenta linea = new DetalleVenta();
+                                    linea.CodigoProducto = dr.GetString("producto_codigo");
+                                    linea.Cantidad = dr.GetInt32("cantidad");
+                                    lineas.Add(linea);
+                                }
+                            }
+                        }
+
+                        // Devolver el stock de cada producto vendido
+
+                        foreach (DetalleVenta linea in lineas)
+                        {
+                            string queryStock = "UPDATE productos SET stock = stock + @cantidad WHERE codigo = @codigo";
+                            using (MySqlCommand cmdStock = new MySqlCommand(queryStock, conn, transaccion))
+                            {
+                                cmdStock.Parameters.AddWithValue("@cantidad", linea.Cantidad);
+                                cmdStock.Parameters.AddWithValue("@codigo", linea.CodigoProducto);
+                                cmdStock.ExecuteNonQuery();
+                            }
+                        }
+
+                        string queryDetalle = "DELETE FROM detalle_venta WHERE venta_id = @id";
+                        using (MySqlCommand cmdDetalle = new MySqlCommand(queryDetalle, conn, transaccion))
+                        {
+                            cmdDetalle.Parameters.AddWithValue("@id", idEliminar);
+                            cmdDetalle.ExecuteNonQuery();
+                        }
+
+                        // Borrar la venta
+                        string queryVenta = "DELETE FROM ventas WHERE id = @id";
+                        int filasAfectadas;
+                        using (MySqlCommand cmdVenta = new MySqlCommand(queryVenta, conn, transaccion))
+                        {
+                            cmdVenta.Parameters.AddWithValue("@id", idEliminar);
+                            filasAfectadas = cmdVenta.ExecuteNonQuery();
+                        }
+
+                        transaccion.Commit();
+                        return filasAfectadas > 0;
+                    }
+                    catch
+                    {
+                        transaccion.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        // <summary> Cambia la cantidad de una línea de la venta, ajusta el stock con la diferencia y recalcula el total. Todo en una transacción </summary>
+
+        public bool ActualizarCantidadVenta(int idActualizar, string codigoProducto, int nuevaCantidad)
+        {
+            using (MySqlConnection conn = Conexion.Obtener())
+            {
+                conn.Open();
+
+                using (MySqlTransaction transaccion = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        int cantidadAnterior = 0;
+                        bool existeLinea = false;
+                        string querySelect = "SELECT cantidad FROM detalle_venta WHERE venta_id = @id AND producto_codigo = @codigo";
+                        using (MySqlCommand cmdSelect = new MySqlCommand(querySelect, conn, transaccion))
+                        {
+                            cmdSelect.Parameters.AddWithValue("@id", idActualizar);
+                            cmdSelect.Parameters.AddWithValue("@codigo", codigoProducto);
+                            using (MySqlDataReader dr = cmdSelect.ExecuteReader())
+                            {
+                                if (dr.Read())
+                                {
+                                    cantidadAnterior = dr.GetInt32("cantidad");
+                                    existeLinea = true;
+                                }
+                            }
+                        }
+
+                        if (!existeLinea)
+                        {
+                            transaccion.Rollback();
+                            return false;
+                        }
+
+                        int diferencia = nuevaCantidad - cantidadAnterior;
+
+                        // Ajustar el stock del producto
+                        if (diferencia != 0)
+                        {
+                            string queryStock = "UPDATE productos SET stock = stock - @diferencia WHERE codigo = @codigo AND stock - @diferencia >= 0";
+                            using (MySqlCommand cmdStock = new MySqlCommand(queryStock, conn, transaccion))
+                            {
+                                cmdStock.Parameters.AddWithValue("@diferencia", diferencia);
+                                cmdStock.Parameters.AddWithValue("@codigo", codigoProducto);
+                                int filasStock = cmdStock.ExecuteNonQuery();
+                                if (filasStock == 0)
+                                {
+                                    throw new InvalidOperationException("Stock insuficiente para el producto " + codigoProducto);
+                                }
+                            }
+                        }
+
+                        string queryLinea = "UPDATE detalle_venta SET cantidad = @nuevaCantidad WHERE venta_id = @id AND producto_codigo = @codigo";
+                        using (MySqlCommand cmdLinea = new MySqlCommand(queryLinea, conn, transaccion))
+                        {
+                            cmdLinea.Parameters.AddWithValue("@nuevaCantidad", nuevaCantidad);
+                            cmdLinea.Parameters.AddWithValue("@id", idActualizar);
+                            cmdLinea.Parameters.AddWithValue("@codigo", codigoProducto);
+                            cmdLinea.ExecuteNonQuery();
+                        }
+
+                        List<DetalleVenta> lineas = new List<DetalleVenta>();
+                        string queryLineas = "SELECT cantidad, precio FROM detalle_venta WHERE venta_id = @id";
+                        using (MySqlCommand cmdLineas = new MySqlCommand(queryLineas, conn, transaccion))
+                        {
+                            cmdLineas.Parameters.AddWithValue("@id", idActualizar);
+                            using (MySqlDataReader dr = cmdLineas.ExecuteReader())
+                            {
+                                while (dr.Read())
+                                {
+                                    DetalleVenta linea = new DetalleVenta();
+                                    linea.Cantidad = dr.GetInt32("cantidad");
+                                    linea.Precio = dr.GetDecimal("precio");
+                                    lineas.Add(linea);
+                                }
+                            }
+                        }
+                        decimal nuevoTotal = lineas.Sum(d => d.Subtotal);
+
+                        string queryTotal = "UPDATE ventas SET total = @total WHERE id = @id";
+                        int filasAfectadas;
+                        using (MySqlCommand cmdTotal = new MySqlCommand(queryTotal, conn, transaccion))
+                        {
+                            cmdTotal.Parameters.AddWithValue("@total", nuevoTotal);
+                            cmdTotal.Parameters.AddWithValue("@id", idActualizar);
+                            filasAfectadas = cmdTotal.ExecuteNonQuery();
+                        }
+
+                        transaccion.Commit();
+                        return filasAfectadas > 0;
+                    }
+                    catch
+                    {
+                        transaccion.Rollback();
+                        throw;
+                    }
+                }
+            }
         }
 
     }
