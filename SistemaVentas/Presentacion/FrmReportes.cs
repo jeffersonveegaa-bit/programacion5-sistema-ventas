@@ -14,6 +14,8 @@ namespace Presentacion
         private readonly DataGridView grid = new();
         private readonly Label lblResumen = new() { AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
 
+        private bool _mostrandoDetalle = false;
+        private int _ventaSeleccionada = 0;
         public FrmReportes()
         {
             Estilo.Formulario(this); Estilo.Grid(grid);
@@ -28,6 +30,9 @@ namespace Presentacion
             var bVolver = Estilo.Boton("Volver a ventas", false);
             bVolver.Click += (_, _) =>
             {
+                _mostrandoDetalle = false;
+                _ventaSeleccionada = 0;
+
                 cboTipo.SelectedIndex = 0;
                 Cargar();
             };
@@ -41,8 +46,6 @@ namespace Presentacion
                 Estilo.Campo("Resumen", lblResumen));
             Estilo.Raiz(this, "Reportes", grid, barra, grid);
             Load += (_, _) => cboTipo.SelectedIndex = 0;
-
-
 
         }
 
@@ -94,23 +97,50 @@ namespace Presentacion
             if (grid.Rows[e.RowIndex].DataBoundItem is not VentaReporteDTO venta)
                 return;
 
+            _mostrandoDetalle = true;
+            _ventaSeleccionada = venta.Id;
+
             var detalle = new VentaService().ObtenerDetalle(venta.Id);
 
             grid.DataSource = detalle;
 
-            lblResumen.Text = $"Detalle de la venta #{venta.Id}";
+            lblResumen.Text =
+                $"Detalle de la venta #{venta.Id}";
         }
 
         /// <summary> Método para exportar el reporte en Excel </summary>
         private void ExportarExcel(object? s, EventArgs e)
         {
-            using var dlg = new SaveFileDialog { Filter = "Excel|*.xlsx", FileName = $"reporte_{cboTipo.Text}.xlsx" };
+            string nombreArchivo = _mostrandoDetalle
+            ? $"detalleVentas_{_ventaSeleccionada}.xlsx"
+            : $"reporte_{cboTipo.Text}.xlsx";
+
+            using var dlg = new SaveFileDialog
+            {
+                Filter = "Excel|*.xlsx",
+                FileName = nombreArchivo
+            };
             if (dlg.ShowDialog() != DialogResult.OK) return;
             try
             {
                 switch (cboTipo.SelectedIndex)
                 {
-                    case 0: Exportador.AExcel(new VentaService().Reporte(), dlg.FileName); break;
+                    case 0:
+
+                        if (_mostrandoDetalle)
+                        {
+                            Exportador.AExcel(
+                                new VentaService().ObtenerDetalle(_ventaSeleccionada),
+                                dlg.FileName);
+                        }
+                        else
+                        {
+                            Exportador.AExcel(
+                                new VentaService().Reporte(),
+                                dlg.FileName);
+                        }
+
+                        break;
                     case 1: Exportador.AExcel(new ProductoService().Listar(), dlg.FileName); break;
                     case 2: Exportador.AExcel(new ClienteService().Listar(), dlg.FileName); break;
                     case 3: Exportador.AExcel(new ProductoService().BajoStock(), dlg.FileName); break;
@@ -123,13 +153,38 @@ namespace Presentacion
         /// <summary> Método para exportar reporte en PDF </summary>
         private void ExportarPdf(object? s, EventArgs e)
         {
-            using var dlg = new SaveFileDialog { Filter = "PDF|*.pdf", FileName = $"reporte_{cboTipo.Text}.pdf" };
+            string nombreArchivo = _mostrandoDetalle
+            ? $"detalleVentas_{_ventaSeleccionada}.pdf"
+            : $"reporte_{cboTipo.Text}.pdf";
+
+            using var dlg = new SaveFileDialog
+            {
+                Filter = "PDF|*.pdf",
+                FileName = nombreArchivo
+            };
             if (dlg.ShowDialog() != DialogResult.OK) return;
             try
             {
                 switch (cboTipo.SelectedIndex)
                 {
-                    case 0: Exportador.APdf(new VentaService().Reporte(), dlg.FileName, "Reporte de ventas"); break;
+                    case 0:
+
+                        if (_mostrandoDetalle)
+                        {
+                            Exportador.APdf(
+                                new VentaService().ObtenerDetalle(_ventaSeleccionada),
+                                dlg.FileName,
+                                $"Detalle de venta #{_ventaSeleccionada}");
+                        }
+                        else
+                        {
+                            Exportador.APdf(
+                                new VentaService().Reporte(),
+                                dlg.FileName,
+                                "Reporte de ventas");
+                        }
+
+                        break;
                     case 1: Exportador.APdf(new ProductoService().Listar(), dlg.FileName, "Reporte de productos"); break;
                     case 2: Exportador.APdf(new ClienteService().Listar(), dlg.FileName, "Reporte de clientes"); break;
                     case 3: Exportador.APdf(new ProductoService().BajoStock(), dlg.FileName, "Productos bajo stock"); break;
