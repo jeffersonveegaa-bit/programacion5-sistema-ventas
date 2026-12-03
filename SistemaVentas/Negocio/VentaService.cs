@@ -36,5 +36,6 @@ namespace Negocio
             .Select(grupo => (grupo.Key, grupo.Sum(venta => venta.Total)))
             .ToList();
         public List<DetalleVentaReporteDTO> ObtenerDetalle(int ventaId) => _dao.ObtenerDetalle(ventaId);
+
     }
 }
