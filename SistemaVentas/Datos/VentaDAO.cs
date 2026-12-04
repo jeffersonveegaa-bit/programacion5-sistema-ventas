@@ -11,12 +11,12 @@ namespace Datos
         public int Registrar(Venta venta)
         {
             using var conexion = Conexion.Obtener(); conexion.Open();
-            using var transaccion = conexion.BeginTransaction();
+            using var transaccion = conexion.BeginTransaction(); //Todo o nada
             try
             {
                 var comandoVenta = new MySqlCommand("INSERT INTO ventas (fecha,cliente_id,total) VALUES (@fecha,@cliente_id,@total); SELECT LAST_INSERT_ID();", conexion, transaccion);
                 comandoVenta.Parameters.AddWithValue("@fecha", venta.Fecha); comandoVenta.Parameters.AddWithValue("@cliente_id", venta.ClienteId); comandoVenta.Parameters.AddWithValue("@total", venta.Total);
-                int ventaID = Convert.ToInt32(comandoVenta.ExecuteScalar());
+                int ventaID = Convert.ToInt32(comandoVenta.ExecuteScalar()); //Para obtener el ID de la venta registrada
                 foreach (var detalle in venta.Detalles)
                 {
                     var comandoDetalle = new MySqlCommand("INSERT INTO detalle_venta (venta_id,producto_codigo,cantidad,precio) VALUES (@venta_id,@producto_codigo,@cantidad,@precio)", conexion, transaccion);
