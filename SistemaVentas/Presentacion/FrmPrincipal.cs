@@ -15,6 +15,7 @@ namespace Presentacion
         private FlowLayoutPanel _menu = null!;
         private Func<Form> _actual = () => new FrmProductos();
         private Button _activo = null!;
+        private Button _bModo = null!;
 
 
         public FrmPrincipal()
@@ -50,17 +51,20 @@ namespace Presentacion
             menu.Controls.Add(bSalir);
 
             //<summary> boton modo oscuro </summary>
-            var bModo = Estilo.Boton("Modo oscuro", false);
-            bModo.AutoSize = false; 
+            var bModo = Estilo.Boton("☾  Modo oscuro", false);
+            bModo.AutoSize = false;
             bModo.Size = new Size(190, 40);
             bModo.Margin = new Padding(0, 250, 0, 0);
-            bModo.TextAlign = ContentAlignment.MiddleLeft;
-            bModo.FlatAppearance.BorderSize = 0;
+            bModo.TextAlign = ContentAlignment.MiddleCenter;
+            bModo.Font = new Font(bModo.Font, FontStyle.Bold);
+            bModo.FlatAppearance.BorderSize = 1;
             bModo.Click += (_, _) =>
             {
                 AplicarModo(!Estilo.Oscuro);
-                bModo.Text = Estilo.Oscuro ? "Modo claro" : "Modo oscuro";
+                bModo.Text = Estilo.Oscuro ? "☀  Modo claro" : "☾  Modo oscuro";
             };
+            _bModo = bModo;
+            ActualizarBotonModo();
             menu.Controls.Add(bModo); _botones.Add(bModo);
 
 
@@ -86,13 +90,21 @@ namespace Presentacion
             foreach (var b in _botones) { b.BackColor = b == activo ? Estilo.Seleccion : Estilo.Superficie; b.ForeColor = Estilo.Texto; }
         }
 
-       /// <summary> este método es el encargado de coordinar el cambio entre modo claro y oscuro </summary>
+        /// <summary> Ajusta el borde y el color al pasar el mouse encima </summary>
+        private void ActualizarBotonModo()
+        {
+            _bModo.FlatAppearance.BorderColor = Estilo.Primario;
+            _bModo.FlatAppearance.MouseOverBackColor = Estilo.Seleccion;
+        }
+
+        /// <summary> este método es el encargado de coordinar el cambio entre modo claro y oscuro </summary>
         private void AplicarModo(bool oscuro) //
         {
             Estilo.CambiarModo(oscuro);
             BackColor = Estilo.Fondo; ForeColor = Estilo.Texto;
             _menu.BackColor = Estilo.Superficie;
             Marcar(_activo);
+            ActualizarBotonModo();
             Abrir(_actual());
         }
 
