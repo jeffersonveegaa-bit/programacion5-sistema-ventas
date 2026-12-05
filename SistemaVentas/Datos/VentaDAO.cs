@@ -65,5 +65,39 @@ namespace Datos
             return lista;
         }
 
+        public List<VentaReporteDTO> Reporte(DateTime desde, DateTime hasta)
+        {
+            var lista = new List<VentaReporteDTO>();
+
+            using var conexion = Conexion.Obtener();
+            conexion.Open();
+
+            using var comando = new MySqlCommand(
+                @"SELECT v.id,v.fecha,c.nombre,v.total
+          FROM ventas v
+          JOIN clientes c ON c.id=v.cliente_id
+          WHERE DATE(v.fecha) BETWEEN @desde AND @hasta
+          ORDER BY v.fecha DESC",
+                conexion);
+
+            comando.Parameters.AddWithValue("@desde", desde.Date);
+            comando.Parameters.AddWithValue("@hasta", hasta.Date);
+
+            using var lector = comando.ExecuteReader();
+
+            while (lector.Read())
+            {
+                lista.Add(new VentaReporteDTO
+                {
+                    Id = lector.GetInt32(0),
+                    Fecha = lector.GetDateTime(1),
+                    Cliente = lector.GetString(2),
+                    Total = lector.GetDecimal(3)
+                });
+            }
+
+            return lista;
+        }
+
     }
 }
