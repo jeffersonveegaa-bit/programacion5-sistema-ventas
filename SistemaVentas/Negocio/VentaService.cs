@@ -27,7 +27,13 @@ namespace Negocio
             v.Total = CalcularTotal(v.Detalles);
             return _dao.Registrar(v);
         }
-        public List<VentaReporteDTO> Reporte() => _dao.Reporte();
+        public List<VentaReporteDTO> Reporte()
+            => _dao.Reporte();
+
+        public List<VentaReporteDTO> Reporte(
+            DateTime desde,
+            DateTime hasta)
+            => _dao.Reporte(desde, hasta);
 
         /// <summary> Total de ventas agrupado por día, para el gráfico. </summary>
         public List<(DateTime Fecha, decimal Total)> TotalPorDia() => Reporte()
