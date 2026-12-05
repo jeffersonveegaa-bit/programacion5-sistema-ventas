@@ -14,6 +14,14 @@ namespace Presentacion
         private readonly DataGridView grid = new();
         private readonly Label lblResumen = new() { AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
 
+        private readonly Button bVolver =
+            Estilo.Boton("Volver a ventas", false);
+        private readonly DateTimePicker dtDesde =
+            new() { Value = DateTime.Today };
+
+        private readonly DateTimePicker dtHasta =
+            new() { Value = DateTime.Today };
+
         private bool _mostrandoDetalle = false;
         private int _ventaSeleccionada = 0;
         public FrmReportes()
@@ -21,17 +29,38 @@ namespace Presentacion
             Estilo.Formulario(this); Estilo.Grid(grid);
             grid.CellClick += MostrarDetalleVenta;
             cboTipo.Items.AddRange(new object[] { "Ventas", "Productos", "Clientes", "Productos bajo stock", "Detalle de venta" });
-            cboTipo.SelectedIndexChanged += (_, _) => Cargar();
+            cboTipo.SelectedIndexChanged += (_, _) =>
+            {
+
+                if (!_mostrandoDetalle)
+                {
+                    bVolver.Visible = false;
+                }
+
+                ActualizarControlesFiltro();
+
+                _mostrandoDetalle = false;
+
+                Cargar();
+            };
             var bExcel = Estilo.Boton("Exportar Excel", false);
             bExcel.Click += ExportarExcel;
             var bPdf = Estilo.Boton("Exportar PDF", false);
             bPdf.Click += ExportarPdf;
+            var bFiltrar = Estilo.Boton("Filtrar", false);
+            bFiltrar.Click += (_, _) =>
+            {
+                _mostrandoDetalle = false;
+                Cargar();
+            };
             var bGrafico = Estilo.Boton("Gráfico de ventas", false);
-            var bVolver = Estilo.Boton("Volver a ventas", false);
+            
             bVolver.Click += (_, _) =>
             {
                 _mostrandoDetalle = false;
                 _ventaSeleccionada = 0;
+
+                bVolver.Visible = false;
 
                 cboTipo.SelectedIndex = 0;
                 Cargar();
@@ -39,6 +68,9 @@ namespace Presentacion
             bGrafico.Click += (_, _) => { using var dashboard = new FrmDashboard(); dashboard.ShowDialog(); };
             var barra = Estilo.Fila(
                 Estilo.Campo("Tipo de reporte", cboTipo, 240),
+                Estilo.Campo("Desde", dtDesde, 120),
+                Estilo.Campo("Hasta", dtHasta, 120),
+                Estilo.Campo(" ", bFiltrar),
                 Estilo.Campo(" ", bExcel),
                 Estilo.Campo(" ", bPdf),
                 Estilo.Campo(" ", bGrafico),
@@ -49,15 +81,32 @@ namespace Presentacion
 
         }
 
+        private void ActualizarControlesFiltro()
+        {
+            bool mostrarFechas = cboTipo.SelectedIndex == 0;
+
+            dtDesde.Visible = mostrarFechas;
+            dtHasta.Visible = mostrarFechas;
+        }
+
         private void Cargar()
         {
+            ActualizarControlesFiltro();
             try
             {
                 switch (cboTipo.SelectedIndex)
                 {
                     case 0:
-                        var v = new VentaService().Reporte(); grid.DataSource = v;
-                        lblResumen.Text = $"{v.Count} ventas · Total {v.Sum(x => x.Total):C2}"; break;
+
+                        var v = new VentaService()
+                            .Reporte(dtDesde.Value, dtHasta.Value);
+
+                        grid.DataSource = v;
+
+                        lblResumen.Text =
+                            $"{v.Count} ventas · Total {v.Sum(x => x.Total):C2}";
+
+                        break;
                     case 1: grid.DataSource = new ProductoService().Listar(); lblResumen.Text = ""; break;
                     case 2: grid.DataSource = new ClienteService().Listar(); lblResumen.Text = ""; break;
                     case 3: grid.DataSource = new ProductoService().BajoStock(); lblResumen.Text = ""; break;
@@ -99,6 +148,8 @@ namespace Presentacion
 
             _mostrandoDetalle = true;
             _ventaSeleccionada = venta.Id;
+
+            bVolver.Visible = true;
 
             var detalle = new VentaService().ObtenerDetalle(venta.Id);
 
