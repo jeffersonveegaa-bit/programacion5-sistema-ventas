@@ -37,6 +37,7 @@ namespace Presentacion
             Agregar(menu, "Productos", () => new FrmProductos());
             Agregar(menu, "Clientes", () => new FrmClientes());
             Agregar(menu, "Nueva venta", () => new FrmVentas());
+            Agregar(menu, "Consultar ventas", () => new FrmConsultaVentas());
             Agregar(menu, "Reportes", () => new FrmReportes());
 
             // <summary> boton para salir del programa.</summary>
