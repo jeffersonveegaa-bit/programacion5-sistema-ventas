@@ -74,10 +74,10 @@ namespace Datos
 
             using var comando = new MySqlCommand(
                 @"SELECT v.id,v.fecha,c.nombre,v.total
-          FROM ventas v
-          JOIN clientes c ON c.id=v.cliente_id
-          WHERE DATE(v.fecha) BETWEEN @desde AND @hasta
-          ORDER BY v.fecha DESC",
+                FROM ventas v
+                JOIN clientes c ON c.id=v.cliente_id
+                WHERE DATE(v.fecha) BETWEEN @desde AND @hasta
+                ORDER BY v.fecha DESC",
                 conexion);
 
             comando.Parameters.AddWithValue("@desde", desde.Date);

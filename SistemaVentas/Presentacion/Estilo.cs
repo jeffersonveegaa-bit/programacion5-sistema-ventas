@@ -8,9 +8,6 @@ namespace Presentacion
     /// <summary> Paleta, estilos y utilidades de diseño compartidas por todos los formularios </summary>
     public static class Estilo
     {
-
-
-
        /* public static readonly Color Fondo = Color.FromArgb(246, 248, 250);
         public static readonly Color Primario = Color.FromArgb(36, 62, 94);
         public static readonly Color Borde = Color.FromArgb(222, 226, 232);
@@ -52,6 +49,7 @@ namespace Presentacion
             ["Id"] = "N.º",
             ["Codigo"] = "Código",
             ["CodigoProducto"] = "Código",
+            ["VentaId"] = "N.º venta",
             ["NombreProducto"] = "Producto",
             ["Nombre"] = "Nombre",
             ["Descripcion"] = "Descripción",

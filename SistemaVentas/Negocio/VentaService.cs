@@ -36,7 +36,7 @@ namespace Negocio
             => _dao.Reporte(desde, hasta);
 
         /// <summary> Total de ventas agrupado por día, para el gráfico. </summary>
-        public List<(DateTime Fecha, decimal Total)> TotalPorDia() => Reporte()
+        public static List<(DateTime Fecha, decimal Total)> TotalPorDia(IEnumerable<VentaReporteDTO> ventas) => ventas
             .GroupBy(venta => venta.Fecha.Date)
             .OrderBy(grupo => grupo.Key)
             .Select(grupo => (grupo.Key, grupo.Sum(venta => venta.Total)))
