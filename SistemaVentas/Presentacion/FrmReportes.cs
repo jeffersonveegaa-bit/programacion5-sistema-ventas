@@ -4,6 +4,7 @@ using Negocio;
 using System;
 using System.Linq;
 using System.Windows.Forms;
+using System.Collections.Generic;
 
 namespace Presentacion
 {
@@ -23,7 +24,9 @@ namespace Presentacion
             new() { Value = DateTime.Today };
 
         private bool _mostrandoDetalle = false;
+        private List<VentaReporteDTO> _ventasMostradas = new(); //Lista solo para lo mostrado en pantalla
         private int _ventaSeleccionada = 0;
+        private string _clienteSeleccionado = "";
         public FrmReportes()
         {
             Estilo.Formulario(this); Estilo.Grid(grid);
@@ -65,7 +68,7 @@ namespace Presentacion
                 cboTipo.SelectedIndex = 0;
                 Cargar();
             };
-            bGrafico.Click += (_, _) => { using var dashboard = new FrmDashboard(); dashboard.ShowDialog(); };
+            bGrafico.Click += (_, _) => { using var dashboard = new FrmDashboard(_ventasMostradas); dashboard.ShowDialog(); };
             var barra = Estilo.Fila(
                 Estilo.Campo("Tipo de reporte", cboTipo, 240),
                 Estilo.Campo("Desde", dtDesde, 120),
@@ -97,44 +100,21 @@ namespace Presentacion
                 switch (cboTipo.SelectedIndex)
                 {
                     case 0:
+                        _ventasMostradas = new VentaService().Reporte(dtDesde.Value, dtHasta.Value);
+                        grid.DataSource = _ventasMostradas;
+                        lblResumen.Text = $"{_ventasMostradas.Count} ventas · Total {_ventasMostradas.Sum(x => x.Total):C2}";
+                    break;
 
-                        var v = new VentaService()
-                            .Reporte(dtDesde.Value, dtHasta.Value);
-
-                        grid.DataSource = v;
-
-                        lblResumen.Text =
-                            $"{v.Count} ventas · Total {v.Sum(x => x.Total):C2}";
-
-                        break;
                     case 1: grid.DataSource = new ProductoService().Listar(); lblResumen.Text = ""; break;
                     case 2: grid.DataSource = new ClienteService().Listar(); lblResumen.Text = ""; break;
-                    case 3: grid.DataSource = new ProductoService().BajoStock(); lblResumen.Text = ""; break;
-                    case 4:
-
-                        string texto = Interaction.InputBox(
-                            "Digite el ID de la venta",
-                            "Detalle de venta",
-                            "1");
-
-                        if (int.TryParse(texto, out int ventaId))
-                        {
-                            var detalle = new VentaService().ObtenerDetalle(ventaId);
-
-                            grid.DataSource = detalle;
-
-                            lblResumen.Text =
-                                $"{detalle.Count} líneas de detalle";
-                        }
-
-                        break;
+                    case 3: grid.DataSource = new ProductoService().BajoStock(); lblResumen.Text = "";
+                    break;
                 }
             }
             catch (Exception ex) { MessageBox.Show(ex.Message, "Error"); }
         }
 
-
-        /// metodo para cargar detalles en el clic de ventas
+        /// <summary> Método para cargar detalles en el clic de ventas </summary>
         private void MostrarDetalleVenta(object? sender, DataGridViewCellEventArgs e)
         {
             if (cboTipo.SelectedIndex != 0)
@@ -148,6 +128,7 @@ namespace Presentacion
 
             _mostrandoDetalle = true;
             _ventaSeleccionada = venta.Id;
+            _clienteSeleccionado = venta.Cliente;
 
             bVolver.Visible = true;
 
@@ -156,7 +137,7 @@ namespace Presentacion
             grid.DataSource = detalle;
 
             lblResumen.Text =
-                $"Detalle de la venta #{venta.Id}";
+                lblResumen.Text = $"Detalle de la venta #{venta.Id} · {venta.Cliente}";
         }
 
         /// <summary> Método para exportar el reporte en Excel </summary>
@@ -182,12 +163,13 @@ namespace Presentacion
                         {
                             Exportador.AExcel(
                                 new VentaService().ObtenerDetalle(_ventaSeleccionada),
-                                dlg.FileName);
+                                dlg.FileName,
+                                $"Detalle de venta #{_ventaSeleccionada} - {_clienteSeleccionado}");
                         }
                         else
                         {
                             Exportador.AExcel(
-                                new VentaService().Reporte(),
+                                _ventasMostradas,
                                 dlg.FileName);
                         }
 
@@ -225,12 +207,12 @@ namespace Presentacion
                             Exportador.APdf(
                                 new VentaService().ObtenerDetalle(_ventaSeleccionada),
                                 dlg.FileName,
-                                $"Detalle de venta #{_ventaSeleccionada}");
+                                $"Detalle de venta #{_ventaSeleccionada} - {_clienteSeleccionado}");
                         }
                         else
                         {
                             Exportador.APdf(
-                                new VentaService().Reporte(),
+                                _ventasMostradas,
                                 dlg.FileName,
                                 "Reporte de ventas");
                         }

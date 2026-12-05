@@ -18,15 +18,16 @@ namespace Negocio
         }
 
         /// <summary> Exportación a Excel </summary>
-        public static void AExcel<T>(IEnumerable<T> datos, string ruta)
+        public static void AExcel<T>(IEnumerable<T> datos, string ruta, string titulo = "")
         {
             var propiedades = typeof(T).GetProperties();
             var registros = datos.ToList();
+            int filaInicio = string.IsNullOrWhiteSpace(titulo) ? 1 : 3;
 
             using var libro = new XLWorkbook();
             var hoja = libro.Worksheets.Add("Reporte");
 
-            var tabla = hoja.Cell(1, 1).InsertTable(registros, "Reporte", true);
+            var tabla = hoja.Cell(filaInicio, 1).InsertTable(registros, "Reporte", true);
             tabla.Theme = XLTableTheme.TableStyleMedium2;
 
             for (int columna = 0; columna < propiedades.Length; columna++)
@@ -39,6 +40,15 @@ namespace Negocio
             }
 
             hoja.Columns().AdjustToContents();
+
+            if (filaInicio == 3)
+            {
+                var celdaTitulo = hoja.Cell(1, 1);
+                celdaTitulo.Value = titulo;
+                celdaTitulo.Style.Font.Bold = true;
+                celdaTitulo.Style.Font.FontSize = 14;
+            }
+
             libro.SaveAs(ruta);
         }
 

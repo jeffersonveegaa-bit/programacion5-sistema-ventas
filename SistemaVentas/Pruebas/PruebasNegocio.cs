@@ -24,5 +24,22 @@ namespace Pruebas
 
         [TestMethod, ExpectedException(typeof(ArgumentException))]
         public void Cliente_CorreoInvalido_Lanza() => ClienteService.Validar(new Cliente { Nombre = "Ana", Correo = "malo" });
+
+        [TestMethod]
+        public void TotalPorDia_SumaLasVentasDeCadaDia()
+        {
+            var ventas = new List<VentaReporteDTO>
+    {
+        new() { Fecha = new DateTime(2026, 12, 1, 9, 0, 0), Total = 100 },
+        new() { Fecha = new DateTime(2026, 12, 1, 15, 0, 0), Total = 50 },
+        new() { Fecha = new DateTime(2026, 12, 2, 10, 0, 0), Total = 70 }
+    };
+
+            var totales = VentaService.TotalPorDia(ventas);
+
+            Assert.AreEqual(2, totales.Count);
+            Assert.AreEqual(150m, totales[0].Total);
+            Assert.AreEqual(70m, totales[1].Total);
+        }
     }
 }
