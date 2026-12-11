@@ -8,13 +8,40 @@ namespace Presentacion
     /// <summary> Paleta, estilos y utilidades de diseño compartidas por todos los formularios </summary>
     public static class Estilo
     {
-        public static readonly Color Fondo = Color.FromArgb(246, 248, 250);
+       /* public static readonly Color Fondo = Color.FromArgb(246, 248, 250);
         public static readonly Color Primario = Color.FromArgb(36, 62, 94);
         public static readonly Color Borde = Color.FromArgb(222, 226, 232);
         public static readonly Color Texto = Color.FromArgb(40, 48, 60);
-        public static readonly Color TextoSuave = Color.FromArgb(100, 110, 125);
+        public static readonly Color TextoSuave = Color.FromArgb(100, 110, 125);*/
+
         public static readonly Font Fuente = new("Segoe UI", 10F);
         public static readonly Font Titulo = new("Segoe UI Semibold", 16F);
+
+        //prueba1 modo oscuro
+        public static bool Oscuro = false;
+        public static Color Fondo = Color.FromArgb(246, 248, 250);
+        public static Color Primario = Color.FromArgb(36, 62, 94);
+        public static Color Borde = Color.FromArgb(222, 226, 232);
+        public static Color Texto = Color.FromArgb(40, 48, 60);
+        public static Color TextoSuave = Color.FromArgb(100, 110, 125);
+        public static Color Superficie = Color.White;
+        public static Color Seleccion = Color.FromArgb(220, 230, 242);
+        public static Color Encabezado = Color.FromArgb(240, 242, 245);
+
+        // metodo para modo oscuro. Cambia la paleta de colores entre modo claro y oscuro 
+        public static void CambiarModo(bool oscuro)
+        {
+            Oscuro = oscuro;
+            Fondo = oscuro ? Color.FromArgb(24, 28, 34) : Color.FromArgb(246, 248, 250);
+            Primario = oscuro ? Color.FromArgb(59, 110, 165) : Color.FromArgb(36, 62, 94);
+            Borde = oscuro ? Color.FromArgb(60, 66, 76) : Color.FromArgb(222, 226, 232);
+            Texto = oscuro ? Color.FromArgb(230, 233, 238) : Color.FromArgb(40, 48, 60);
+            TextoSuave = oscuro ? Color.FromArgb(160, 168, 180) : Color.FromArgb(100, 110, 125);
+            Superficie = oscuro ? Color.FromArgb(36, 41, 49) : Color.White;
+            Seleccion = oscuro ? Color.FromArgb(52, 74, 102) : Color.FromArgb(220, 230, 242);
+            Encabezado = oscuro ? Color.FromArgb(44, 50, 60) : Color.FromArgb(240, 242, 245);
+        }
+
 
         /// <summary> Textos amigables para los encabezados de las tablas (propiedad -> encabezado) </summary>
         private static readonly Dictionary<string, string> Encabezados = new()
@@ -22,6 +49,7 @@ namespace Presentacion
             ["Id"] = "N.º",
             ["Codigo"] = "Código",
             ["CodigoProducto"] = "Código",
+            ["VentaId"] = "N.º venta",
             ["NombreProducto"] = "Producto",
             ["Nombre"] = "Nombre",
             ["Descripcion"] = "Descripción",
@@ -72,7 +100,10 @@ namespace Presentacion
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 UseVisualStyleBackColor = false,
-                BackColor = primario ? Primario : Color.White,
+                //modo oscuro
+                //BackColor = primario ? Primario : Color.White,
+                BackColor = primario ? Primario : Superficie, //nuevo color
+
                 ForeColor = primario ? Color.White : Texto
             };
             b.FlatAppearance.BorderColor = primario ? Primario : Borde;
@@ -92,22 +123,35 @@ namespace Presentacion
         public static void Grid(DataGridView g)
         {
             g.Dock = DockStyle.Fill; g.Margin = new Padding(0);
-            g.BackgroundColor = Color.White; g.BorderStyle = BorderStyle.None;
+
+            //cambio de lineas para modo oscuro, cambia fondos , tablas y botones
+            //g.BackgroundColor = Color.White; g.BorderStyle = BorderStyle.None;
+            g.BackgroundColor = Superficie; g.BorderStyle = BorderStyle.None;
+
             g.EnableHeadersVisualStyles = false; g.RowHeadersVisible = false;
-            g.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(240, 242, 245);
+            //cambio de linea paa modo oscuro
+            //g.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(240, 242, 245);
+            g.ColumnHeadersDefaultCellStyle.BackColor = Encabezado;
             g.ColumnHeadersDefaultCellStyle.ForeColor = TextoSuave;
-            g.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(240, 242, 245);
+
+            g.ColumnHeadersDefaultCellStyle.SelectionBackColor = Encabezado;
             g.ColumnHeadersDefaultCellStyle.SelectionForeColor = TextoSuave;
             g.ColumnHeadersDefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
+            g.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            g.DefaultCellStyle.BackColor = Superficie; g.DefaultCellStyle.ForeColor = Texto;
+            g.DefaultCellStyle.SelectionBackColor = Seleccion;
+            g.DefaultCellStyle.SelectionForeColor = Texto;
             g.DefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
             g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            g.DefaultCellStyle.SelectionBackColor = Color.FromArgb(220, 230, 242);
-            g.DefaultCellStyle.SelectionForeColor = Texto;
             g.GridColor = Borde; g.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             g.SelectionMode = DataGridViewSelectionMode.FullRowSelect; g.ReadOnly = true;
             g.MultiSelect = false; g.AllowUserToResizeRows = false;
             g.AllowUserToAddRows = false; g.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             g.DataBindingComplete += (_, _) => FormatearColumnas(g);
+
+            //g.ColumnHeadersDefaultCellStyle.SelectionForeColor = TextoSuave;
+            //g.DefaultCellStyle.SelectionBackColor = Color.FromArgb(220, 230, 242);
+            
         }
 
         private static void FormatearColumnas(DataGridView g)
